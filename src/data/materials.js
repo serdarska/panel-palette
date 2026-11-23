@@ -3,9 +3,12 @@
 // `wall: WALL` = the same decor also comes as a wall panel, so the kitchen's
 // backsplash in the design studio offers only these. `gloss` = high gloss (SJAJ).
 // `wood` = a wood decor, laid smaller on the backsplash so more of its grain shows.
+// `scatter` = a stone: in the studio each front shows its own piece of the photo,
+// so it never repeats (Room3D's scatterUV).
 // `oneWay` = repeated in the studio without mirroring, so a directional
 // pattern (6624's diagonal veins) keeps running the same way. `studioTile` = the
-// metres one copy of the photo covers in the studio, on every surface.
+// metres one copy of the photo covers in the studio, on every surface (it wins
+// over every other size, `asIs` included).
 // `examples` (none yet) gives each worktop its own page, like the MDF fronts.
 // `texture` = a full-slab image the design studio uses instead of `image`, for
 // decors whose photo is only a small close-up sample (countertop/studio/).
@@ -474,7 +477,10 @@ export const chipboardColors = [
     dimensions: { width: 2100, length: 2800, thickness: 16 }, thicknesses: [16],
   },
   {
-    name: 'Efes', code: '305', gloss: true, color: '#c8c1b4', textColor: '#3a3a3a',
+    // a stone: never turned, laid large in the studio (6 m per photo) so a front
+    // shows a few calm patches of it, and `scatter`ed so each front is cut from its
+    // own part of the stone — never a visible repeat
+    name: 'Efes', code: '305', gloss: true, studioTile: 6, asIs: true, scatter: true, color: '#c8c1b4', textColor: '#3a3a3a',
     image: '/materials/chipboard/Efes 305 2100x2800x16 .jpg',
     examples: ['/materials/chipboard/Efes 305 example.jpg'],
     dimensions: { width: 2100, length: 2800, thickness: 16 }, thicknesses: [16],

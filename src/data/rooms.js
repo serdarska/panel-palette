@@ -3,7 +3,8 @@
 // Every room is a 3-D model built in src/components/Room3D.vue, modelled after
 // the reference photos in public/rooms/photos/. `key` places a surface's
 // marker (Room3D's anchors). `tile` is how many metres one copy of the decor
-// photo covers (its height); `grain` ('h' or 'v') is the way the wood grain
+// photo covers (its height) — not used for MDF and chipboard, which Room3D lays
+// at the board's real size; `grain` ('h' or 'v') is the way the wood grain
 // should run on that surface. Floors are laid as planks, wall panels at
 // their real 600 mm width. `only` names a flag a decor must have to be
 // offered on that surface (e.g. 'wall' for the kitchen backsplash). `woodTile`
@@ -31,7 +32,7 @@ export const rooms = [
     id: 'living',
     name: 'Дневна соба',
     surfaces: [
-      { id: 1, key: 'tvwall',  label: 'ТВ ѕид',      category: 'mdf',       default: '732',         tile: 0.8, grain: 'v' },
+      { id: 1, key: 'tvwall',  label: 'Панел околу ТВ', category: 'mdf',       default: '732',         tile: 0.8, grain: 'v' },
       { id: 2, key: 'slats',   label: 'Ѕидни панели', category: 'panels',    default: '265' },
       { id: 3, key: 'tvunit',  label: 'ТВ комода',   category: 'mdf',       default: '732',         tile: 0.8, grain: 'h' },
       { id: 4, key: 'shelves', label: 'Полици',      category: 'chipboard', default: '7787',        tile: 1.0, grain: 'h' },
@@ -62,6 +63,10 @@ export const rooms = [
     ],
   },
 ]
+
+// Everywhere MDF is used, chipboard can be chosen instead: `materials` lists
+// what a surface can be made of (`category` stays its default)
+for (const r of rooms) for (const s of r.surfaces) s.materials = s.category === 'mdf' ? ['mdf', 'chipboard'] : [s.category]
 
 // material categories that have a surface in some room ("try it in the studio")
 export const studioCategories = new Set(rooms.flatMap(r => r.surfaces.map(s => s.category)))

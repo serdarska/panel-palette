@@ -58,7 +58,7 @@ const SCENES = {
     floor: 5,
     start: { pos: [1.55, 1.5, 2.0], yaw: -2.78, pitch: -0.12 },
     anchors: {
-      tvwall: [0.25, 2.2, -2.46], slats: [-1.8, 1.55, -2.47], tvunit: [1.3, 0.45, -2.03],
+      tvwall: [1.12, 1.57, -2.44], slats: [-1.8, 1.55, -2.47], tvunit: [1.3, 0.45, -2.03],
       shelves: [1.75, 1.27, -2.3], floor: [1.2, 0.02, 0.9],
     },
     bounds: { x0: -2.3, x1: 2.4, z0: -1.6, z1: 2.25 },
@@ -344,26 +344,27 @@ function island(ix0, ix1, iz0, iz1, top) {
 }
 
 // ── living room (after public/rooms/photos/living.png) ─────────────────────
-// Back wall: slats on the left, MDF wall panels with the TV, open shelves with
-// LED light on the right, a floating TV unit along the bottom. Sheer curtains
+// Back wall: slats from the left up to the middle of the TV, an MDF panel
+// framing the TV, open shelves with LED light on the right, a floating TV unit
+// along the bottom. Sheer curtains
 // on the left wall, an L-shaped sofa facing the TV, a round coffee table on a rug.
 function buildLiving() {
   const { x0, x1, z0, z1, h } = ROOM
 
-  // slat wall: two decorative wall panels, 600 mm each (their photo carries the
-  // slats and the gaps, see panelTexture), lined up with the panel grid at x = 0
-  const sx0 = -2.4, sx1 = -1.2
-  box(sx0, 0, z0, sx1, h, z0 + 0.02, 2, { r: 0.001 })
+  // the TV, and the MDF panel framing it (35 cm round the screen)
+  const tv = { x0: -0.65, x1: 0.95, y0: 1.12, y1: 2.02 }, tvMid = (tv.x0 + tv.x1) / 2, rim = 0.35
+  const pz = z0 + 0.02   // the panel sits on the slats
 
-  // MDF wall panels around the TV, and a narrow one right of the shelves
-  const px0 = -1.2, px1 = 1.5
-  fronts(1, 'z', z0, px0, Array(5).fill((px1 - px0) / 5), () => [[0, h - 0.004]])
-  fronts(1, 'z', z0, 2.28, [x1 - 2.28], () => [[0, h - 0.004]])
-  fronts(1, 'z', z0, 1.5, [0.78], () => [[0, 0.62], [2.62, h - 0.004]])          // below and above the shelves
+  // slat wall: decorative wall panels, 600 mm each (their photo carries the
+  // slats and the gaps, see panelTexture), lined up with the panel grid at
+  // x = 0, from the left wall up to the middle of the TV (the last one cut)
+  box(x0 + 0.4, 0, z0, tvMid, h, z0 + 0.02, 2, { r: 0.001 })
 
-  // TV on the wall
-  box(-0.65, 1.12, z0 + 0.03, 0.95, 2.02, z0 + 0.07, M.matblk, { r: 0.006 })
-  box(-0.635, 1.135, z0 + 0.07, 0.935, 2.005, z0 + 0.072, M.screen, { r: 0 })
+  box(tv.x0 - rim, tv.y0 - rim, pz, tv.x1 + rim, tv.y1 + rim, pz + 0.025, 1, { r: 0.003 })
+
+  // TV on the panel
+  box(tv.x0, tv.y0, pz + 0.025, tv.x1, tv.y1, pz + 0.065, M.matblk, { r: 0.006 })
+  box(tv.x0 + 0.015, tv.y0 + 0.015, pz + 0.065, tv.x1 - 0.015, tv.y1 - 0.015, pz + 0.067, M.screen, { r: 0 })
 
   // open shelves: chipboard box with a middle divider, LED strip under each shelf
   const nx0 = 1.5, nx1 = 2.28, nd = 0.3, ny0 = 0.62, ny1 = 2.62, T = 0.019
@@ -910,6 +911,17 @@ function plankTexture(img, key) {
 // decorative wall panels are 600 mm wide; their photos show one whole panel
 const PANEL_W = 0.6
 
+// MDF and chipboard decors are laid at their real size, so a front shows one
+// natural piece of the board instead of a small repeating pattern. A long photo
+// (a whole board, e.g. 1220 × 2800 or a 2800 mm strip) spans 2.8 m along its
+// long side; a squarer one is a close-up sample of about 1.2 m.
+// Returns the metres the photo's height covers (`tile` below).
+const BOARD_SCALE = new Set(['mdf', 'chipboard'])
+function boardTile(asp) {
+  const long = asp >= 2 || asp <= 0.5 ? 2.8 : 1.2
+  return asp >= 1 ? long / asp : long
+}
+
 // how shiny a decor is: MDF by its `gloss` flag, other boards from their name.
 // High gloss = a smooth base under a mirror-like lacquer coat, so the room
 // reflects in it while the decor keeps its colour.
@@ -924,6 +936,30 @@ function finish(surface, swatch) {
   if (swatch.gloss || /GLOSS|SJAJ|PARLAK|IPAK/i.test(name)) return GLOSSY
   if (/soft touch|supermat/i.test(name)) return { ...matt, roughness: 0.82 }
   return { ...matt, ...{ countertop: { roughness: 0.32 }, laminate: { roughness: 0.55 }, chipboard: { roughness: 0.62 }, panels: { roughness: 0.6 } }[surface.category] }
+}
+
+// A stone decor (`scatter`) is never seen to repeat: each front, door or panel
+// of the surface shows its own piece of the photo, like slabs cut from
+// different parts of a stone, placed so no piece crosses the photo's edge (no
+// seam, no mirrored copy). Done by shifting each mesh's texture coordinates;
+// `uv0` keeps the originals so any other decor is laid continuously again.
+// W × H = metres one copy of the photo covers. Same pieces on every visit.
+const rand = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x) }
+function scatterUV(surfaceId, W, H) {
+  pickables.filter(m => m.userData.surface === surfaceId).forEach((m, i) => {
+    const uv = m.geometry.attributes.uv
+    const a = (m.userData.uv0 ??= uv.array.slice())
+    if (!W) { uv.array.set(a); uv.needsUpdate = true; return }
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity
+    for (let k = 0; k < a.length; k += 2) {
+      u0 = Math.min(u0, a[k]); u1 = Math.max(u1, a[k]); v0 = Math.min(v0, a[k + 1]); v1 = Math.max(v1, a[k + 1])
+    }
+    // a random spot where the whole piece fits inside one copy of the photo
+    const du = rand(surfaceId * 101 + i * 2) * Math.max(0, W - (u1 - u0))
+    const dv = rand(surfaceId * 101 + i * 2 + 1) * Math.max(0, H - (v1 - v0))
+    for (let k = 0; k < a.length; k += 2) { uv.array[k] = a[k] - u0 + du; uv.array[k + 1] = a[k + 1] - v0 + dv }
+    uv.needsUpdate = true
+  })
 }
 
 let applyToken = 0
@@ -969,7 +1005,8 @@ async function applySelections() {
       // backsplash it is the panel's height, so each wall shows the whole photo once top to bottom
       const woodTile = swatch.wood && s.woodTile
       // `studioTile` = a decor's own scale, used on every surface (6624: few, large veins)
-      const tile = swatch.asIs && swatch.dimensions ? swatch.dimensions.width / 1000 : swatch.studioTile || woodTile || (s.tile ?? 0.8)
+      const tile = swatch.studioTile || (swatch.asIs && swatch.dimensions ? swatch.dimensions.width / 1000
+        : woodTile || (BOARD_SCALE.has(s.category) ? boardTile(asp) : s.tile ?? 0.8))
       // turned to follow the surface's grain, unless the decor is a pattern to show as photographed
       const rotate = !swatch.asIs && s.grain && (s.grain === 'h') === grainIsVertical(img)
       // rotated by 90° the photo's width runs up the face instead of across;
@@ -977,7 +1014,10 @@ async function applySelections() {
       tex.rotation = rotate ? Math.PI / 2 : 0
       tex.repeat.set(1 / (tile * asp), 1 / tile)
       tex.needsUpdate = true
+      // a stone: every piece from its own part of the photo (never turned, see scatterUV)
+      if (swatch.scatter && !rotate) scatterUV(s.id, tile * asp, tile)
     }
+    if (!(swatch.scatter && tex.rotation === 0 && !(tex instanceof THREE.CanvasTexture) && s.category !== 'panels')) scatterUV(s.id, 0, 0)
     const old = mat.map
     mat.map = tex
     mat.color.set(0xffffff)

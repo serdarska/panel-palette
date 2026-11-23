@@ -13,7 +13,16 @@ const FAV_KEY = 'iw-favourites-v1'
 const roomId = ref(rooms[0].id)
 const room = computed(() => rooms.find(r => r.id === roomId.value))
 const selectedId = ref(room.value.surfaces[0].id)
-const surface = computed(() => room.value.surfaces.find(s => s.id === selectedId.value))
+
+// the material each surface is made of: MDF surfaces can be switched to
+// chipboard (room id → surface id → category, only where it isn't the default)
+const mats = reactive({})
+const matOf = (rid, s) => mats[rid]?.[s.id] ?? s.category
+// a surface as it currently is: its category is the material chosen for it
+const asMade = (rid, s) => (matOf(rid, s) === s.category ? s : { ...s, category: matOf(rid, s) })
+const surface = computed(() => asMade(roomId.value, room.value.surfaces.find(s => s.id === selectedId.value)))
+// the room as shown in 3-D, each surface in its chosen material
+const viewRoom = computed(() => ({ ...room.value, surfaces: room.value.surfaces.map(s => asMade(roomId.value, s)) }))
 const isFullscreen = ref(false)
 const viewer = ref(null)
 const stage = ref(null)
@@ -38,15 +47,41 @@ const findSwatch = (surf, code) => optionsFor(surf).find(s => s.code === code)
 // room id → surface id → swatch, restored from the last visit when possible
 const load = key => { try { return JSON.parse(localStorage.getItem(key)) } catch { return null } }
 const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* private mode */ } }
+// a surface switched to another material is saved as "chipboard:7787"
 const saved = load(STORAGE_KEY) || {}
-const selections = reactive(Object.fromEntries(rooms.map(r => [r.id, Object.fromEntries(r.surfaces.map(s => [
-  s.id,
-  findSwatch(s, saved[r.id]?.[s.id]) ?? findSwatch(s, s.default) ?? optionsFor(s)[0],
-]))])))
+for (const r of rooms) for (const s of r.surfaces) {
+  const [cat, code] = String(saved[r.id]?.[s.id] ?? '').split(/:(.*)/)
+  if (code != null && s.materials.includes(cat) && findSwatch({ ...s, category: cat }, code)) (mats[r.id] ??= {})[s.id] = cat
+}
+const savedCode = (rid, s) => { const v = String(saved[rid]?.[s.id] ?? ''); return v.includes(':') ? v.split(/:(.*)/)[1] : v }
+const selections = reactive(Object.fromEntries(rooms.map(r => [r.id, Object.fromEntries(r.surfaces.map(s => {
+  const m = asMade(r.id, s)
+  return [s.id, findSwatch(m, savedCode(r.id, s)) ?? findSwatch(m, s.default) ?? optionsFor(m)[0]]
+}))])))
 
-watch(selections, () => {
-  save(STORAGE_KEY, Object.fromEntries(Object.entries(selections).map(([r, m]) => [r, Object.fromEntries(Object.entries(m).map(([id, s]) => [id, s.code]))])))
+watch([selections, mats], () => {
+  save(STORAGE_KEY, Object.fromEntries(rooms.map(r => [r.id, Object.fromEntries(r.surfaces.map(s => {
+    const cat = matOf(r.id, s), code = selections[r.id][s.id].code
+    return [s.id, cat === s.category ? code : `${cat}:${code}`]
+  }))])))
 }, { deep: true })
+
+// switch the selected surface to another material: back to the decor last
+// picked in it there, or the one used elsewhere in the room, or its first
+const lastPick = {}   // "room:surface:category" → swatch
+function setMaterial(cat) {
+  const base = room.value.surfaces.find(s => s.id === selectedId.value)
+  if (matOf(roomId.value, base) === cat) return
+  lastPick[`${roomId.value}:${base.id}:${matOf(roomId.value, base)}`] = selections[roomId.value][base.id]
+  const sibling = room.value.surfaces.find(s => s.category === cat)
+  const next = { ...base, category: cat }
+  const swatch = lastPick[`${roomId.value}:${base.id}:${cat}`]
+    ?? (cat === base.category ? findSwatch(next, base.default) : sibling && findSwatch(next, sibling.default))
+    ?? optionsFor(next)[0]
+  ;(mats[roomId.value] ??= {})[base.id] = cat
+  selections[roomId.value][base.id] = swatch
+  filter.value = null
+}
 
 // favourites are kept per category as "category:code"
 const favourites = reactive(new Set(load(FAV_KEY) || []))
@@ -122,7 +157,7 @@ function download() {
 }
 
 const mailto = computed(() => {
-  const lines = room.value.surfaces.map(s => {
+  const lines = viewRoom.value.surfaces.map(s => {
     const sw = selections[roomId.value][s.id]
     const detail = !hasCode(sw) ? `${sw.dimensions.thickness} mm` : sw.name && s.category !== 'countertop' ? codeOf(sw) : ''
     return `${s.label}: ${t(`categories.${s.category}`)} ${swatchTitle(s.category, sw)}${detail ? ` (${detail})` : ''}`
@@ -137,13 +172,18 @@ onMounted(() => {
   if (store.pendingApply) {
     const { category, only, swatch } = store.pendingApply
     store.pendingApply = null
-    if (!room.value.surfaces.some(s => s.category === category)) {
-      const r = rooms.find(r => r.surfaces.some(s => s.category === category))
+    if (!room.value.surfaces.some(s => s.materials.includes(category))) {
+      const r = rooms.find(r => r.surfaces.some(s => s.materials.includes(category)))
       if (r) selectRoom(r.id)
     }
-    // one surface only: a worktop goes on the worktop, the backsplash keeps its own decor
-    const target = room.value.surfaces.find(s => s.category === category && (!only || s.only === only) && accepts(s, swatch))
+    // one surface only: a worktop goes on the worktop, the backsplash keeps its own decor.
+    // A surface of that material by default first, else one that can be switched to it
+    const fits = s => (!only || s.only === only) && accepts(s, swatch)
+    const target = room.value.surfaces.find(s => s.category === category && fits(s))
+      ?? room.value.surfaces.find(s => s.materials.includes(category) && fits(s))
     if (target) {
+      if (target.category !== category) (mats[roomId.value] ??= {})[target.id] = category
+      else if (mats[roomId.value]) delete mats[roomId.value][target.id]
       selections[roomId.value][target.id] = swatch
       selectedId.value = target.id
     }
@@ -172,7 +212,7 @@ onMounted(() => {
       <Room3D
         :key="room.id"
         ref="viewer"
-        :room="room"
+        :room="viewRoom"
         :selections="selections[roomId]"
         :selected="selectedId"
         @select="selectSurface"
@@ -186,6 +226,15 @@ onMounted(() => {
           <span class="surface-cat">{{ t(`categories.${surface.category}`) }}</span>
           <svg :class="['caret', { up: open === 'surfaces' }]" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M3 4.5l3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
+        <!-- MDF surfaces: choose the material, MDF or chipboard -->
+        <div v-if="room.surfaces.find(s => s.id === selectedId).materials.length > 1" class="mat-switch">
+          <button
+            v-for="m in room.surfaces.find(s => s.id === selectedId).materials"
+            :key="m"
+            :class="['mat-opt', { on: surface.category === m }]"
+            @click="setMaterial(m)"
+          >{{ t(`categories.${m}`) }}</button>
+        </div>
         <div class="tools">
           <button :class="['tool', { on: onlyFavourites }]" :title="t('design.favourites')" @click="onlyFavourites = !onlyFavourites">
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z" :fill="onlyFavourites ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
@@ -228,7 +277,7 @@ onMounted(() => {
             <span class="opt-swatch" :style="bg(selections[roomId][s.id])"></span>
             <span class="opt-text">
               <span class="opt-label">{{ s.label }}</span>
-              <span class="opt-mat">{{ swatchTitle(s.category, selections[roomId][s.id]) }}</span>
+              <span class="opt-mat">{{ swatchTitle(matOf(roomId, s), selections[roomId][s.id]) }}</span>
             </span>
           </button>
         </div>
@@ -288,7 +337,7 @@ onMounted(() => {
             </button>
           </div>
           <button
-            v-for="s in room.surfaces"
+            v-for="s in viewRoom.surfaces"
             :key="s.id"
             class="info-row"
             @click="selectSurface(s.id)"
@@ -418,6 +467,28 @@ onMounted(() => {
 .caret { grid-column: 2; grid-row: 1 / span 2; color: var(--text-muted); transition: transform var(--transition); }
 .caret.up { transform: rotate(180deg); }
 
+/* MDF / chipboard switch: two halves of one control */
+.mat-switch {
+  display: flex;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.mat-opt {
+  flex: 1;
+  height: 30px;
+  border: none;
+  background: #fff;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.mat-opt + .mat-opt { border-left: 1px solid var(--border-light); }
+.mat-opt:hover { color: var(--text-primary); }
+.mat-opt.on { background: var(--text-primary); color: #fff; }
 .tools { display: flex; gap: 8px; }
 .tool {
   height: 32px;

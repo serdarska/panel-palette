@@ -245,6 +245,11 @@ onMounted(revealActive)
   border-radius: var(--radius-lg);
   padding: 20px 12px 12px;
   box-shadow: var(--shadow-sm);
+  /* never taller than the window: the category list scrolls on its own
+     (the title and the studio link stay put) and doesn't scroll the page */
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - var(--nav-height) - 48px);
 }
 .side-title {
   display: block;
@@ -255,7 +260,16 @@ onMounted(revealActive)
   color: var(--text-muted);
   padding: 0 10px 12px;
 }
-.side-nav { display: flex; flex-direction: column; gap: 2px; }
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
 .side-link {
   display: flex;
   align-items: center;
@@ -502,9 +516,10 @@ h1 {
     border-width: 0 0 1px;
     background: rgba(255, 255, 255, 0.97);
     backdrop-filter: blur(12px);
+    max-height: none;
   }
   .side-title, .side-studio { display: none; }
-  .side-nav { flex-direction: row; overflow-x: auto; gap: 8px; scrollbar-width: none; }
+  .side-nav { flex-direction: row; overflow-x: auto; overflow-y: hidden; gap: 8px; scrollbar-width: none; }
   .side-nav::-webkit-scrollbar { display: none; }
   .side-link { flex-shrink: 0; padding: 9px 16px; border: 1px solid var(--border); border-radius: 0; background: var(--bg-card); }
   .side-link.active { border-color: var(--accent); }
