@@ -17,6 +17,17 @@ const subItems = (c, s) => c.data.filter(s.filter)
 const items = computed(() => (sub.value ? subItems(category.value, sub.value) : category.value.data))
 // title/description keys, e.g. categories.countertop or categories.countertopWall
 const subName = s => s.key[0].toUpperCase() + s.key.slice(1)
+// categories whose boards all come from one maker show its logo in the header
+const BRAND_LOGOS = {
+  laminate: { src: '/materials/flooring/agt flooring.png', alt: 'AGT Flooring' },
+  mdf: { src: '/firms/web/agt.webp', alt: 'AGT' },
+  chipboard: { src: '/firms/web/starwood.webp', alt: 'Starwood', height: 56 }, // near-square, so taller
+  countertop: { src: '/firms/web/rosi.webp', alt: 'Rosi' },
+  countertopWall: { src: '/firms/web/rosi.webp', alt: 'Rosi' },
+  sinks: { src: '/firms/web/sandonna.webp', alt: 'San Donna', height: 48 }, // has a tagline, so taller
+  faucets: { src: '/firms/web/sandonna.webp', alt: 'San Donna', height: 48 },
+}
+const brandLogo = computed(() => BRAND_LOGOS[key.value])
 const titleKey = computed(() => `categories.${key.value}${sub.value ? subName(sub.value) : ''}`)
 const isProduct = computed(() => category.value.kind === 'product')
 const unit = c => t(`categories.${c.unit ?? (c.kind === 'product' ? 'models' : 'decors')}`)
@@ -29,7 +40,7 @@ const thickness = ref(null)
 const hasXl = computed(() => key.value === 'laminate' && items.value.some(i => i.xl))
 const thicknessesOf = i => i.thicknesses ?? [i.dimensions?.thickness]
 const thicknesses = computed(() => key.value === 'laminate'
-  ? [...new Set(items.value.map(i => i.dimensions.thickness))].sort((a, b) => a - b)
+  ? [...new Set(items.value.flatMap(thicknessesOf))].sort((a, b) => a - b)
   : key.value === 'chipboard' ? [16, 18, 25] : [])
 // countertops and MDF are filtered by finish (null = all): matt or high gloss.
 // Countertops go by their `gloss` flag; MDF by name — "HG …" is high gloss
@@ -129,6 +140,8 @@ onMounted(revealActive)
             <div>
               <h1>{{ t(titleKey) }}</h1>
               <p class="lead">{{ t(`${titleKey}Desc`) }}</p>
+              <!-- the maker's logo under the intro -->
+              <img v-if="brandLogo" class="brand-logo" :src="brandLogo.src" :alt="brandLogo.alt" :style="brandLogo.height && { height: `${brandLogo.height}px` }" />
             </div>
             <div v-if="items.length" class="count">
               <!-- follows the filters and search, so it matches the cards shown -->
@@ -188,7 +201,7 @@ onMounted(revealActive)
               <!-- glass: its price in the card's bottom-right corner, like the sinks -->
               <span v-if="item.glass" class="card-price">{{ priceOf(item) }}</span>
               <span v-else-if="item.name || !hasCode(item)" class="card-row">
-                <span class="card-code">{{ hasCode(item) ? codeOf(item) : `${item.dimensions.thickness} mm` }}</span>
+                <span class="card-code">{{ hasCode(item) ? codeOf(item) : `${thicknessesOf(item).join('/')} mm` }}</span>
               </span>
             </div>
           </RouterLink>
@@ -339,6 +352,7 @@ h1 {
   margin-bottom: 14px;
 }
 .lead { font-size: 16px; color: var(--text-secondary); max-width: 520px; line-height: 1.7; }
+.brand-logo { display: block; height: 34px; width: auto; margin-top: 18px; border-radius: 4px; }
 .count { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
 .count-n { font-family: var(--font-display); font-size: 43px; line-height: 1; color: var(--accent); }
 .count-l { font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); }

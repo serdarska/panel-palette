@@ -9,7 +9,7 @@ import { t } from '../i18n.js'
 const logos = [
   // `scale` evens out how big each logo looks (AGT is bold, San Donna has a tagline)
   { name: 'AGT', src: '/firms/web/agt.webp', scale: 0.72 },
-  { name: 'San Donna', src: '/firms/web/sandonna.webp', scale: 1.15 },
+  { name: 'San Donna', src: '/firms/web/sandonna.webp', scale: 1.3 },
   { name: 'Starwood', src: '/firms/web/starwood.webp', scale: 1 },
   { name: 'Rosi', src: '/firms/web/rosi.webp', scale: 0.85 },
 ]
@@ -59,6 +59,9 @@ const strip = Array.from({ length: 4 }, () => logos).flat()
 
 .marquee {
   position: relative;
+  /* room above and below: the mask clips to this box, and San Donna (with its
+     tagline) is taller than the logo row */
+  padding: 14px 0;
   /* soft fade at both edges */
   -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
   mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);

@@ -32,8 +32,9 @@ const related = computed(() => {
 })
 
 // wall panels come in several thicknesses (one price each): list them all, e.g. "9 / 16"
-const size = ({ dimensions: d, prices }) => {
-  const th = prices ? prices.map(v => v.thickness).join(' / ') : d.thickness
+// laminate made in several thicknesses shows them all, e.g. "8/12"
+const size = ({ dimensions: d, prices, thicknesses }) => {
+  const th = prices ? prices.map(v => v.thickness).join(' / ') : !d.length && thicknesses ? thicknesses.join('/') : d.thickness
   return d.length ? `${d.length} × ${d.width} × ${th} mm` : `${th} mm`
 }
 // code or (for laminate) thickness under each related tile

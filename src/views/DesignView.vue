@@ -97,8 +97,8 @@ function toggleFav(sw) {
 const filters = computed(() => {
   const list = optionsFor(surface.value)
   if (surface.value.category === 'laminate') {
-    return [...new Set(list.map(s => s.dimensions.thickness))].sort((a, b) => a - b)
-      .map(mm => ({ key: mm, label: `${mm} mm`, test: s => s.dimensions.thickness === mm }))
+    return [...new Set(list.flatMap(s => s.thicknesses))].sort((a, b) => a - b)
+      .map(mm => ({ key: mm, label: `${mm} mm`, test: s => s.thicknesses.includes(mm) }))
   }
   if (surface.value.category === 'chipboard') {
     return [16, 18, 25].map(mm => ({ key: mm, label: `${mm} mm`, test: s => s.thicknesses?.includes(mm) }))
@@ -126,7 +126,7 @@ const swatches = computed(() => {
 watch(surface, () => { query.value = ''; filter.value = null; showFilter.value = false })
 
 const swatchTitle = (category, s) => (category === 'countertop' ? s.code : (s.name || s.code))
-const swatchSub = s => (!hasCode(s) ? `${s.dimensions.thickness} mm` : s.name ? codeOf(s) : '')
+const swatchSub = s => (!hasCode(s) ? `${(s.thicknesses ?? [s.dimensions.thickness]).join('/')} mm` : s.name ? codeOf(s) : '')
 const bg = s => (s.image ? { backgroundImage: `url("${encodeURI(s.image)}")` } : { background: s.color })
 
 function selectRoom(id) {
@@ -159,7 +159,7 @@ function download() {
 const mailto = computed(() => {
   const lines = viewRoom.value.surfaces.map(s => {
     const sw = selections[roomId.value][s.id]
-    const detail = !hasCode(sw) ? `${sw.dimensions.thickness} mm` : sw.name && s.category !== 'countertop' ? codeOf(sw) : ''
+    const detail = !hasCode(sw) ? `${(sw.thicknesses ?? [sw.dimensions.thickness]).join('/')} mm` : sw.name && s.category !== 'countertop' ? codeOf(sw) : ''
     return `${s.label}: ${t(`categories.${s.category}`)} ${swatchTitle(s.category, sw)}${detail ? ` (${detail})` : ''}`
   })
   const body = `${t('design.mailIntro')} — ${room.value.name}\n\n${lines.join('\n')}\n`

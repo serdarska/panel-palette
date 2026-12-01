@@ -544,15 +544,14 @@ function buildHallway() {
   box(0.005, 0.32, z0 + 0.035, 0.54, 0.45, z0 + 0.445, M.sofa, { r: 0.05 })
   box(-0.006, 0.04, z0 + 0.44, 0.006, 0.3, z0 + 0.452, M.seam, { r: 0 })
 
-  // full-height wardrobe: four doors, slim dark handles low on two of them
-  const wx0 = 0.6, wx1 = 2.4, wd = 0.6, n = 4, dw = (wx1 - wx0) / n
+  // full-height wardrobe: two doors, slim dark handles either side of the middle
+  const wx0 = 0.6, wx1 = 2.4, wd = 0.6, n = 2, dw = (wx1 - wx0) / n
   box(wx0, 0, z0, wx1, h, z0 + wd - DOOR_T, M.wall, { r: 0 })
   fronts(1, 'z', z0 + wd - DOOR_T, wx0, Array(n).fill(dw), () => [[0.03, h - 0.004]])
   box(wx0 - DOOR_T, 0, z0, wx0, h, z0 + wd, 1, { r: 0.002 })                              // side panels
   box(wx1, 0, z0, wx1 + DOOR_T, h, z0 + wd, 1, { r: 0.002 })
-  for (const i of [1, 3]) {
-    const x = wx0 + i * dw
-    box(x - 0.016, 0.25, z0 + wd, x - 0.006, 1.2, z0 + wd + 0.012, M.handle, { r: 0.003 })
+  for (const x of [wx0 + dw - 0.04, wx0 + dw + 0.03]) {
+    box(x, 0.25, z0 + wd, x + 0.01, 1.2, z0 + wd + 0.012, M.handle, { r: 0.003 })
   }
 
   // front door on the right wall: dark leaf, frame, handle and lock
@@ -908,6 +907,91 @@ function plankTexture(img, key) {
   return tex
 }
 
+// chevron floors (the Pruva range): the photo already shows the pattern, so
+// rather than cutting it into straight planks the floor is rebuilt from whole
+// pieces of it. Each piece of the new pattern is a parallelogram copied from a
+// random complete piece of the photo that leans the same way, so every piece
+// keeps its own grain and the pattern repeats seamlessly (an even number of
+// columns, a whole number of pieces down each). `ch` holds the photo's
+// measured geometry (see `chevron` in materials.js). A column is ~26 cm wide,
+// as in the decors' room photos.
+const CHEVRON = { colM: 0.26, cols: 6, rows: 8, colPx: 256 }
+function chevronTexture(img, key, ch) {
+  if (plankCache.has(key)) return plankCache.get(key)
+  const { cw, h } = ch
+  const k = CHEVRON.colPx / cw                       // canvas px per photo px
+  const W = CHEVRON.cols * cw, H = CHEVRON.rows * h  // in photo px
+  const c = document.createElement('canvas')
+  c.width = Math.round(W * k); c.height = Math.round(H * k)
+  const g = c.getContext('2d')
+  g.scale(c.width / W, c.height / H)
+  let seed = [...key].reduce((a, chr) => (a * 31 + chr.charCodeAt(0)) >>> 0, 7)
+  const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+
+  // every complete piece in the photo, by the way it leans: {x, y} = its top-left corner
+  const pieces = { up: [], down: [] }
+  for (const [x, t, phi] of ch.cols) {
+    if (x < 0 || x + cw > img.width + 0.5) continue
+    const top = Math.min(0, -t * cw), bottom = Math.max(0, -t * cw) + h
+    for (let y = phi - h * 20; y < img.height; y += h) {
+      if (y + top >= 0 && y + bottom <= img.height) pieces[t > 0 ? 'up' : 'down'].push({ x, y })
+    }
+  }
+  const slope = Math.abs(ch.cols[0][1])
+  // the new pattern's columns lean in turn, the edges meeting in a V at each seam
+  const cols = []
+  let phi = 0
+  for (let j = 0; j < CHEVRON.cols; j++) {
+    const t = j % 2 ? -slope : slope
+    const pool = pieces[t > 0 ? 'up' : 'down'].length ? pieces[t > 0 ? 'up' : 'down'] : [...pieces.up, ...pieces.down]
+    // one source piece per row, never the same one twice in a row
+    const src = []
+    for (let n = 0; n < CHEVRON.rows; n++) {
+      let p
+      do p = pool[Math.floor(rnd() * pool.length)]
+      while (pool.length > 1 && (p === src[n - 1] || (n === CHEVRON.rows - 1 && p === src[0])))
+      src.push(p)
+    }
+    cols.push({ x: j * cw, t, phi, src })
+    phi -= t * cw
+  }
+  const piecePath = (x, y, t) => {
+    g.beginPath()
+    g.moveTo(x, y); g.lineTo(x + cw, y - t * cw); g.lineTo(x + cw, y - t * cw + h); g.lineTo(x, y + h)
+    g.closePath()
+  }
+  for (const col of cols) {
+    // rows −2 … rows+1 so pieces crossing the top or bottom edge wrap round
+    for (let n = -2; n < CHEVRON.rows + 2; n++) {
+      const s = col.src[((n % CHEVRON.rows) + CHEVRON.rows) % CHEVRON.rows]
+      const y = col.phi + n * h
+      g.save()
+      piecePath(col.x, y, col.t); g.clip()
+      // shifted so the source piece lands exactly on this one
+      g.drawImage(img, col.x - s.x, y - s.y)
+      const tone = (rnd() - 0.5) * 0.06
+      g.fillStyle = tone > 0 ? `rgba(255,255,255,${tone})` : `rgba(0,0,0,${-tone})`
+      g.fill()
+      g.restore()
+      // groove along the piece's lower edge
+      g.strokeStyle = 'rgba(0,0,0,0.22)'
+      g.lineWidth = 1.2 / k
+      g.beginPath(); g.moveTo(col.x, y + h); g.lineTo(col.x + cw, y - col.t * cw + h); g.stroke()
+    }
+    // groove down the column seam
+    g.fillStyle = 'rgba(0,0,0,0.22)'
+    g.fillRect(col.x, 0, 1.2 / k, H)
+  }
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping
+  const colM = CHEVRON.colM
+  tex.repeat.set(1 / (CHEVRON.cols * colM), 1 / (CHEVRON.rows * h / cw * colM))
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy()
+  plankCache.set(key, tex)
+  return tex
+}
+
 // decorative wall panels are 600 mm wide; their photos show one whole panel
 const PANEL_W = 0.6
 
@@ -979,7 +1063,20 @@ async function applySelections() {
     if (token !== applyToken) return
     let tex
     mat.bumpMap = null
-    if (s.category === 'laminate') tex = plankTexture(img, swatch.texture ?? swatch.image)
+    if (s.category === 'laminate') {
+      const key = swatch.texture ?? swatch.image
+      if (swatch.chevron) tex = chevronTexture(img, key, swatch.chevron)
+      else if (swatch.pattern) {
+        // one continuous printed pattern, laid as photographed at its real
+        // size; mirrored copies keep its lines unbroken where the photo repeats
+        tex = new THREE.Texture(img)
+        tex.colorSpace = THREE.SRGBColorSpace
+        tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping
+        tex.anisotropy = renderer.capabilities.getMaxAnisotropy()
+        tex.repeat.set(1 / swatch.pattern, img.width / (img.height * swatch.pattern))
+        tex.needsUpdate = true
+      } else tex = plankTexture(img, key)
+    }
     else if (s.category === 'panels') {
       // a decorative wall panel photo is one whole 600 mm panel: repeat it
       // side by side at its real size, and let its dark gaps sit deeper (bump)

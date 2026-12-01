@@ -745,25 +745,36 @@ for (const f of faucets) f.price = FAUCET_PRICES[f.name.split(' ')[0]]
 // No product codes yet, so `code` is just the URL key (name + thickness).
 // File names are kept exactly as delivered (some have stray spaces).
 // `xl` = the XL range (large stone-look planks); the flooring page has an XL filter.
+// `chevron` = a chevron decor (the Pruva range): the 3D studio rebuilds the
+// pattern from whole pieces of the photo instead of cutting straight planks.
+// Measured from each photo, in its pixels: `cw` column width, `h` how far apart
+// the piece edges are down a column, and per column [left x, slope, first edge y]
+// (an edge runs from (x, y) to (x + cw, y − slope·cw)).
+// `pattern` = a decor printed as one continuous pattern (the Defne Coz cubes):
+// the studio lays the photo as is, its width covering that many metres.
+// `thicknesses` = every thickness a decor is made in (shown as e.g. "8/12 mm"),
+// when it comes in more than its folder's one.
 const laminate = (mm, name, color, file, example, extra = {}) => {
   const dir = `/materials/flooring/laminat ${mm}mm`
   return {
     name, code: `${name.toLowerCase().replace(/\s+/g, '-')}-${mm}`, urlKeyOnly: true, color,
     textColor: parseInt(color.slice(1, 3), 16) > 140 ? '#3a3a3a' : '#f0f0f0',
     image: `${dir}/${file}`, examples: [`${dir}/${example}`],
-    dimensions: { thickness: mm },
+    dimensions: { thickness: mm }, thicknesses: [mm],
     ...extra,
   }
 }
 export const laminates = [
   // 8 mm
+  laminate(8, 'Alara Mese', '#a49280', 'ALARA 8mm.jpg', 'ALARA MESE 8mm example.jpg'),
+  laminate(8, 'Amazon Oak', '#8d735a', 'AMAZON OAK 8mm.jpg', 'AMAZON OAK 8mm example.webp'),
   laminate(8, 'Antalya Cam', '#d9d2c9', 'ANTALYA CAM 8mm.webp', 'ANTALYA CAM 8mm example.webp'),
   laminate(8, 'Colorado', '#875f47', 'COLORADO 8mm .webp', 'COLORADO 8mm example.webp'),
-  laminate(8, 'Elbruz', '#8f8b85', 'ELBRUZ 8mm.webp', 'ELBRUZ 8mm example.webp'),
+  laminate(8, 'Elbruz', '#8f8b85', 'ELBRUZ 8mm.webp', 'ELBRUZ 8mm example.webp', { thicknesses: [8, 12] }),
   laminate(8, 'Florida', '#b6aba2', 'FLORIDA 8mm.webp', 'FLORIDA 8mm example.webp'),
   laminate(8, 'Gala Mese', '#dbc8ae', 'GALA MESE 8mm.webp', 'GALA MESE 8mm example.webp'),
   laminate(8, 'Gri Mese', '#d0c7be', 'GRI MESE 8mm.webp', 'GRI MESE 8mm example.webp'),
-  laminate(8, 'Kaledonya', '#a69173', 'KALEDONYA 8mm.webp', 'KALEDONYA 8mm example.webp'),
+  laminate(8, 'Kaledonya', '#a69173', 'KALEDONYA 8mm.webp', 'KALEDONYA 8mm example.webp', { thicknesses: [8, 12] }),
   laminate(8, 'Kanyon Mese', '#d4c8be', 'KANYON MESE 8mm.webp', 'KANYON MESE 8mm example.webp'),
   laminate(8, 'Kemer Cam', '#dae0d6', 'KEMER CAM 8mm.webp', 'KEMER CAM 8mm example.webp'),
   laminate(8, 'Labrador', '#b59d81', 'LABRADOR 8mm.webp', 'LABRADOR 8mm example.webp'),
@@ -775,13 +786,20 @@ export const laminates = [
   laminate(8, 'Niksar', '#604429', 'NIKSAR 8mm.webp', 'NIKSAR 8mm example.webp'),
   laminate(8, 'Nil Line', '#e5e0da', 'NIL LINE 8mm.webp', 'NIL LINE 8mm example.jpg'),
   laminate(8, 'Olimpos Mese', '#9e7f65', 'OLIMPOS MESE 8mm.webp', 'OLIMPOS MESE 8mm example.webp'),
+  laminate(8, 'Padova', '#93755f', 'PADOVA 8mm .webp', 'PADOVA 8mm example.webp'),
   laminate(8, 'Pasifik Cam', '#d7d4d2', 'PASIFIK CAM 8mm.webp', 'PASIFIK CAM 8mm example.webp'),
   laminate(8, 'Patara', '#dfdfe1', 'PATARA 8mm.webp', 'PATARA 8mm example.webp'),
   laminate(8, 'Patricia', '#a48465', 'PATRICIA 8mm.webp', 'PATRICIA 8mm example.webp'),
   laminate(8, 'Porto', '#cbc9c5', 'PORTO 8mm.webp', 'PORTO 8mm example.webp'),
-  laminate(8, 'Pruva Ales', '#e7e0e3', 'PRUVA ALES 8mm.webp', 'PRUVA ALES 8mm example.webp'),
-  laminate(8, 'Pruva Cenova', '#cfb889', 'PRUVA CENOVA 8mm .jpg', 'PRUVA CENOVA 8mm example.jpg'),
-  laminate(8, 'Pruva Parima', '#b8aa99', 'PRUVA PARIMA 8mm.jpg', 'PRUVA PARIMA 8mm example.jpg'),
+  laminate(8, 'Pruva Ales', '#e7e0e3', 'PRUVA ALES 8mm.webp', 'PRUVA ALES 8mm example.webp', {
+    chevron: { cw: 139, h: 92.4, cols: [[136, 0.87, 17.5], [275, -0.87, 18.5], [414, 0.87, 25], [553, -0.87, 33], [692, 0.87, 91], [831, -0.87, 76.5]] },
+  }),
+  laminate(8, 'Pruva Cenova', '#cfb889', 'PRUVA CENOVA 8mm .jpg', 'PRUVA CENOVA 8mm example.jpg', {
+    chevron: { cw: 199.5, h: 133.7, cols: [[0, -0.87, 19.5], [199.5, 0.87, 49], [399, -0.87, 12], [598.5, 0.87, 55.5], [798, -0.87, 7]] },
+  }),
+  laminate(8, 'Pruva Parima', '#b8aa99', 'PRUVA PARIMA 8mm.jpg', 'PRUVA PARIMA 8mm example.jpg', {
+    chevron: { cw: 184, h: 122.4, cols: [[52, -0.87, 94], [236, 0.87, 11], [420, -0.87, 92.5], [604, 0.87, 9], [788, -0.87, 94.5]] },
+  }),
   laminate(8, 'Ravello', '#cdcbc2', 'RAVELLO 8mm.webp', 'RAVELLO 8mm example.webp'),
   laminate(8, 'Ren Mese', '#a07b5d', 'REN MESE 8mm.jpg', 'REN MESE 8mm example.jpg'),
   laminate(8, 'Rodos', '#936744', 'RODOS 8mm.webp', 'RODOS 8mm example.webp'),
@@ -790,42 +808,48 @@ export const laminates = [
   laminate(8, 'Siraz Mese', '#b19f88', 'SIRAZ MESE 8mm.webp', 'SIRAZ MESE 8mm example.webp'),
   laminate(8, 'Sorento', '#c9ad97', 'SORENTO 8mm.webp', 'SORENTO 8mm example.webp'),
   laminate(8, 'Sorento Large', '#c9ad97', 'SORENTO LARGE 8mm.webp', 'SORENTO LARGE 8mm example.webp'),
+  laminate(8, 'Talya', '#654328', 'TALYA 8mm.webp', 'TALYA 8mm example.webp'),
   laminate(8, 'Teos', '#b5875f', 'TEOS 8mm.webp', 'TEOS 8mm example.webp'),
   laminate(8, 'Termessos', '#c2a67c', 'TERMESSOS 8mm.webp', 'TERMESSOS 8mm example.webp'),
   laminate(8, 'Tibet', '#b09b87', 'TIBET 8mm.webp', 'TIBET 8mm example.webp'),
   laminate(8, 'Toskana', '#ba996c', 'TOSKANA 8mm.webp', 'TOSKANA 8mm example.webp'),
   laminate(8, 'Trend Mese', '#c6a984', 'TREND MESE 8mm.webp', 'TREND MESE 8mm example.webp'),
   laminate(8, 'Tuna', '#bab9ac', 'TUNA 8mm.webp', 'TUNA 8mm example.webp'),
-  laminate(8, 'Ural', '#b3957b', 'URAL 8mm .webp', 'URAL 8mm example.webp'),
+  laminate(8, 'Ural', '#b3957b', 'URAL 8mm .webp', 'URAL 8mm example.webp', { thicknesses: [8, 12] }),
   laminate(8, 'Volga', '#c9c1b7', 'VOLGA 8mm .webp', 'VOLGA 8mm example.webp'),
   // 10 mm
   laminate(10, 'Casella', '#e3e3e0', 'CASELLA 10mm.webp', 'CASELLA 10mm example.webp'),
+  laminate(10, 'Dorino', '#c4b7aa', 'DORINO 10mm.webp', 'DORINO 10mm example.webp'),
+  laminate(10, 'Lima', '#96847c', 'LIMA 10mm.webp', 'LIMA 10mm example.webp'),
   laminate(10, 'Malta', '#868782', 'Malta 10mm.webp', 'MALTA 10mm example.webp', { xl: true }),
   laminate(10, 'Mare', '#e1dfda', 'MARE 10mm.webp', 'MARE 10mm example.webp', { xl: true }),
   laminate(10, 'Marine', '#c6c4c2', 'MARINE 10mm.webp', 'MARINE 10mm example .webp', { xl: true }),
   laminate(10, 'Marvel', '#6d6b66', 'MARVEL 10mm .webp', 'MARVEL 10mm example.webp', { xl: true }),
   laminate(10, 'Mimoza', '#be9563', 'MIMOZA 10mm.webp', 'MIMOZA 10mm example.webp'),
   laminate(10, 'Moderna', '#b1906d', 'MODERNA 100mm.webp', 'MODERNA 10mm example.webp'),
+  laminate(10, 'Modo', '#886c5c', 'MODO 10mm.webp', 'MODO 10mm exmple.webp'),
   laminate(10, 'Pelemir', '#826345', 'PELEMIR 10mm.webp', 'PELEMI 10mm example.webp'),
   laminate(10, 'Pero', '#764a38', 'PERO 10mm.webp', 'PERO 10mm example.webp'),
+  laminate(10, 'Portello', '#774f37', 'PORTELLO 10mm.webp', 'PORTELLO 10mm example.webp'),
   laminate(10, 'Skala', '#b2987e', 'SKALA 10mm.webp', 'SKALA 10mm example.webp'),
   laminate(10, 'Zambak', '#bf9f7a', 'ZAMBAK 10mm.webp', 'ZAMBAK 10mm example.webp'),
   // 12 mm
   laminate(12, 'Altay', '#8a6848', 'ALTAY 12mm .webp', 'ALTAY 12mm example.webp'),
   laminate(12, 'Atlas', '#836d4b', 'ATLAS 12mm.webp', 'ATLAS 12mm example.webp'),
-  laminate(12, 'Defne Coz Antracit', '#484d53', 'DEFNE COZ ANTRACIT 8mm 15.08.11.png', 'DEFNE COZ ANTRACIT 8mm example 15.08.11.png'),
-  laminate(12, 'Defne Coz Cafe', '#505048', 'DEFNE COZ CAFE 8mm 15.08.11.png', 'DEFNE COZ CAFE 8mm example.png'),
-  laminate(12, 'Defne Coz Cream', '#bdb099', 'DEFNE COZ CREAM 8mm.png', 'DEFNE COZ CREAM 8mm example.png'),
-  laminate(12, 'Defne Coz Gold', '#9e7f5e', 'DEFNE COZ GOLD 8mm 15.08.11.png', 'DEFNE COZ GOLD 8mm example 15.08.11.png'),
-  laminate(12, 'Everest', '#cec8c1', 'EVEREST 12mm.webp', 'EVEREST 12mm example.webp'),
+  laminate(12, 'Azor', '#746150', 'AZOR 12mm.jpeg', 'AZOR 12mm example.webp'),
+  laminate(12, 'Defne Coz Antracit', '#484d53', 'DEFNE COZ ANTRACIT 8mm 15.08.11.png', 'DEFNE COZ ANTRACIT 8mm example 15.08.11.png', { pattern: 1 }),
+  laminate(12, 'Defne Coz Cafe', '#505048', 'DEFNE COZ CAFE 8mm 15.08.11.png', 'DEFNE COZ CAFE 8mm example.png', { pattern: 1 }),
+  laminate(12, 'Defne Coz Cream', '#bdb099', 'DEFNE COZ CREAM 8mm.png', 'DEFNE COZ CREAM 8mm example.png', { pattern: 1 }),
+  laminate(12, 'Defne Coz Gold', '#9e7f5e', 'DEFNE COZ GOLD 8mm 15.08.11.png', 'DEFNE COZ GOLD 8mm example 15.08.11.png', { pattern: 1 }),
+  laminate(12, 'Everest', '#cec8c1', 'EVEREST 12mm.webp', 'EVEREST 12mm example.webp', { thicknesses: [8, 12] }),
   laminate(12, 'Karma', '#80523c', 'KARMA 12mm.webp', 'KARMA 12mm example.webp'),
   laminate(12, 'Logan', '#a5998c', 'LOGAN 12mm.webp', 'LOGAN 12mm example.webp'),
   laminate(12, 'Mantra', '#976c3c', 'MANTRA 12mm.webp', 'MANTRA 12mm example.webp'),
   laminate(12, 'Namaste', '#a78759', 'NAMASTE 12mm.webp', 'NAMASTE 12mm example.webp'),
   laminate(12, 'Nirvana', '#837a70', 'NIRVANA 12mm.webp', 'NIRVANA 12mm example.webp'),
   laminate(12, 'Pamir', '#8c7361', 'PAMIR 12mm.webp', 'PAMIR 12mm example.webp'),
-  laminate(12, 'Rosso', '#442b1a', 'ROSSO 12mm.webp', 'ROSSO 12mm example.webp'),
-  laminate(12, 'Solaro', '#97826a', 'SOLARO 12mm.webp', 'SOLARO 12mm example.webp'),
+  laminate(12, 'Rosso', '#442b1a', 'ROSSO 12mm.webp', 'ROSSO 12mm example.webp', { thicknesses: [8, 12] }),
+  laminate(12, 'Solaro', '#97826a', 'SOLARO 12mm.webp', 'SOLARO 12mm example.webp', { thicknesses: [8, 12] }),
   laminate(12, 'Tibet', '#b29e89', 'TIBET 12mm rotated.webp', 'TIBET 12mm example.webp'),
   laminate(12, 'Toros', '#625b5a', 'TOROS 12mm.webp', 'TOROS 12mm example.webp'),
 ]
