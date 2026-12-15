@@ -21,6 +21,7 @@ export const countertops = [
   { code: '3117 Сјај', color: '#a57350', textColor: '#f0f0f0', image: '/materials/countertop/trimmed/3117 SJAJ.webp', examples: [], dimensions: WORKTOP, gloss: true },
   { code: '3151 Сјај', color: '#9e784b', textColor: '#f0f0f0', image: '/materials/countertop/trimmed/3151 SJAJ.webp', examples: [], dimensions: WORKTOP, gloss: true },
   { code: '3155', color: '#c8b094', textColor: '#3a3a3a', image: '/materials/countertop/trimmed/3155.webp', examples: [], dimensions: WORKTOP, wall: WALL, wood: true },
+  { code: '6601', color: '#ddd6ca', textColor: '#3a3a3a', image: '/materials/countertop/trimmed/6601.webp', examples: [], dimensions: WORKTOP },
   { code: '6605', color: '#b9a37f', textColor: '#3a3a3a', image: '/materials/countertop/trimmed/6605.webp', examples: [], dimensions: WORKTOP },
   { code: '6607', color: '#9d886d', textColor: '#f0f0f0', image: '/materials/countertop/trimmed/6607.webp', examples: [], dimensions: WORKTOP, wall: WALL, wood: true },
   { code: '6608', color: '#6e5b44', textColor: '#f0f0f0', image: '/materials/countertop/trimmed/6608.webp', examples: [], dimensions: WORKTOP },
@@ -49,6 +50,7 @@ export const countertops = [
   { code: '6680', color: '#bbbab2', textColor: '#3a3a3a', image: '/materials/countertop/trimmed/6680.webp', examples: [], dimensions: WORKTOP },
   { code: '6681', color: '#bab4ab', textColor: '#3a3a3a', image: '/materials/countertop/trimmed/6681.webp', texture: '/materials/countertop/studio/6681.webp', examples: [], dimensions: WORKTOP },
   { code: '6685', color: '#b9a583', textColor: '#3a3a3a', image: '/materials/countertop/trimmed/6685.webp', examples: [], dimensions: WORKTOP, wall: WALL, wood: true },
+  { code: '6688', color: '#686a69', textColor: '#f0f0f0', image: '/materials/countertop/trimmed/6688.webp', examples: [], dimensions: WORKTOP, wall: WALL, oneWay: true },
 ]
 
 // MDF panels: colour photo + interior example(s), size in mm; `gloss` = high-gloss finish,
@@ -669,18 +671,24 @@ export const chipboardColors = [
   },
 ]
 
-// Decorative slatted wall panels: panel photo + interior example, all one size, 2800 × 600 × 9 mm
+// Decorative slatted wall panels: panel photo + interior example, 2800 × 600 × 9 mm,
+// except the narrow PANEL_NARROW decors (2800 × 100 × 16 mm, no price yet)
 const PANEL = { length: 2800, width: 600, thickness: 9 }
+const PANEL_NARROW = { length: 2800, width: 100, thickness: 16 }
 // every wall panel comes in two thicknesses, priced per panel in denars
 const PANEL_PRICES = [{ thickness: 9, price: 2000 }, { thickness: 16, price: 3000 }]
 export const wallPanels = [
-  { name: 'Anti Walnut',             code: '249',  color: '#48352b', textColor: '#f0f0f0', image: '/materials/dekorativni dzidni paneli/249_Anti_Walnut.jpg', examples: ['/materials/dekorativni dzidni paneli/Anti Walnut 249 example.webp'], exampleFill: true, dimensions: PANEL, prices: PANEL_PRICES },
+  { name: 'Acik Ceviz',              code: '239', color: '#8c715a', textColor: '#f0f0f0', image: '/materials/dekorativni dzidni paneli/Acik Ceviz 239.webp', examples: ['/materials/dekorativni dzidni paneli/Acik Ceviz 239 example.webp'], exampleFill: true, dimensions: PANEL_NARROW },
+  { name: 'Teak',                    code: '248', color: '#836544', textColor: '#f0f0f0', image: '/materials/dekorativni dzidni paneli/Teak 248.webp', examples: ['/materials/dekorativni dzidni paneli/Teak 248 example.webp'], exampleFill: true, dimensions: PANEL_NARROW },
+  { name: 'Antik Walnut',             code: '249',  color: '#48352b', textColor: '#f0f0f0', image: '/materials/dekorativni dzidni paneli/249_Anti_Walnut.jpg', examples: ['/materials/dekorativni dzidni paneli/Anti Walnut 249 example.webp'], exampleFill: true, dimensions: PANEL, prices: PANEL_PRICES },
   { name: 'Natural',                 code: '265',  color: '#917b65', textColor: '#f0f0f0', image: '/materials/dekorativni dzidni paneli/265_Natural.jpg', examples: ['/materials/dekorativni dzidni paneli/Natural 265 example.jpg'], exampleFill: true, dimensions: PANEL, prices: PANEL_PRICES },
   { name: 'Amalfi',                  code: '323',  color: '#5e4b41', textColor: '#f0f0f0', image: '/materials/dekorativni dzidni paneli/323_Amalfi.jpg', examples: ['/materials/dekorativni dzidni paneli/Amalfi 323 example.jpg'], exampleFill: true, dimensions: PANEL, prices: PANEL_PRICES },
   { name: 'Seul',                    code: '329',  color: '#754523', textColor: '#f0f0f0', image: '/materials/dekorativni dzidni paneli/329_Seul.jpg', examples: ['/materials/dekorativni dzidni paneli/Seul 329 example.jpg'], exampleFill: true, dimensions: PANEL, prices: PANEL_PRICES },
   { name: 'Asos',                    code: '334',  color: '#92806e', textColor: '#f0f0f0', image: '/materials/dekorativni dzidni paneli/334_Asos.jpg', examples: ['/materials/dekorativni dzidni paneli/Asos 334 example.webp'], exampleFill: true, dimensions: PANEL, prices: PANEL_PRICES },
   { name: 'Bianco',                  code: '336',  color: '#949492', textColor: '#3a3a3a', image: '/materials/dekorativni dzidni paneli/336_Bianco.jpg', examples: ['/materials/dekorativni dzidni paneli/Bianco 336 example.webp'], exampleFill: true, dimensions: PANEL, prices: PANEL_PRICES },
+  { name: 'Black Mat',               code: '723', color: '#141414', textColor: '#f0f0f0', image: '/materials/dekorativni dzidni paneli/Black Mat 723.webp', examples: ['/materials/dekorativni dzidni paneli/Black Mat 723 example.avif'], exampleFill: true, dimensions: PANEL_NARROW },
   { name: 'Soft Touch Firtina Gri',  code: '733',  color: '#2b2b2b', textColor: '#f0f0f0', image: '/materials/dekorativni dzidni paneli/733_Soft_Touch_Firtina_Gri.jpg', examples: ['/materials/dekorativni dzidni paneli/Soft touch firtina gri 776 example.jpeg'], exampleFill: true, dimensions: PANEL, prices: PANEL_PRICES },
+  { name: 'Peru Mese',               code: '3041', color: '#7b6446', textColor: '#f0f0f0', image: '/materials/dekorativni dzidni paneli/Peru Mese 3041.webp', examples: ['/materials/dekorativni dzidni paneli/Peru Mese 3041 example.webp'], exampleFill: true, dimensions: PANEL_NARROW },
 ]
 
 // Glass in an aluminium frame: three glass colours, each made with a black,
